@@ -1,17 +1,19 @@
 @import 'tailwindcss';
 
-/* Tokens from the SecretBlock design system (Google Stitch export). */
+/* SecretBlock theme: warm flame gradient on charcoal. */
 @theme {
-  --color-obsidian: #06070b;
-  --color-indigo-glow: #312e81;
-  --color-teal-glow: #0f766e;
-  --color-primary: #4f46e5;
-  --color-iris: #6366f1;
-  --color-violet: #8b5cf6;
-  --color-mint: #34d399;
-  --color-rose: #fb7185;
+  --color-ink: #0f0f12;
+  --color-coal: #141418;
+  --color-bar: #1c1c22;
+  --color-surface: #22222a;
+  --color-flame: #fd297b;
+  --color-ember: #ff5864;
+  --color-coral: #ff655b;
+  --color-blush: #ff8a9e;
+  --color-mint: #2ecc71;
+  --color-warn: #fbbf24;
   --color-frost: #f5f5f7;
-  --color-silver: #a1a1aa;
+  --color-silver: #a8a5ad;
 
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: var(--font-jakarta), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -33,11 +35,14 @@
   --text-caption--line-height: 14px;
   --text-caption--letter-spacing: 0.2px;
 
-  --radius-bubble: 20px;
   --radius-card: 32px;
 
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-enter: enter 280ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-pop: pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-radar: radar 3s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  --animate-heartbeat: heartbeat 1.5s ease-in-out infinite;
+  --animate-drift: drift 16s ease-in-out infinite alternate;
   --animate-typing: typing 1.2s infinite ease-in-out;
   --animate-live: live 2s ease-in-out infinite;
 
@@ -45,6 +50,41 @@
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.86);
+    }
+  }
+  @keyframes radar {
+    0% {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(4);
+    }
+  }
+  @keyframes heartbeat {
+    0%, 40%, 100% {
+      transform: scale(1);
+    }
+    12% {
+      transform: scale(1.1);
+    }
+    24% {
+      transform: scale(1.02);
+    }
+    32% {
+      transform: scale(1.07);
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translate(6%, 5%) scale(1.12);
     }
   }
   @keyframes typing {
@@ -72,11 +112,11 @@
 @layer base {
   html {
     color-scheme: dark;
-    background: var(--color-obsidian);
+    background: var(--color-ink);
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--color-obsidian);
+    background: linear-gradient(to bottom, var(--color-ink), var(--color-coal)) fixed;
     color: var(--color-frost);
     -webkit-tap-highlight-color: transparent;
   }
@@ -84,41 +124,44 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-iris);
+    outline: 2px solid var(--color-blush);
     outline-offset: 2px;
   }
 }
 
 @utility glass-card {
-  background: rgb(255 255 255 / 0.06);
-  backdrop-filter: blur(36px) saturate(165%);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow: 0 32px 80px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  background: rgb(28 28 34 / 0.72);
+  backdrop-filter: blur(36px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 32px 80px rgb(0 0 0 / 0.55), 0 0 90px rgb(253 41 123 / 0.07),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
+/* Pair with a background such as bg-bar/80. */
 @utility glass-bar {
-  background: rgb(255 255 255 / 0.06);
-  backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow: 0 12px 36px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 @utility glass-pill {
   background: rgb(255 255 255 / 0.06);
   backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.12);
 }
 @utility glass-pill-active {
-  background: rgb(99 102 241 / 0.24);
-  border: 1px solid rgb(139 92 246 / 0.65);
-  box-shadow: 0 0 18px rgb(99 102 241 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  background: rgb(253 41 123 / 0.2);
+  border: 1px solid rgb(253 41 123 / 0.7);
+  box-shadow: 0 0 18px rgb(253 41 123 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.15);
 }
-@utility glass-bubble {
-  background: rgb(255 255 255 / 0.09);
-  border: 1px solid rgb(255 255 255 / 0.14);
+/* Signature gradient, for anything the user is meant to press or has sent. */
+@utility flame {
+  background: linear-gradient(135deg, var(--color-flame) 0%, var(--color-ember) 50%, var(--color-coral) 100%);
+  color: #fff;
+  /* White on coral is low contrast; the shadow firms up letter edges. */
+  text-shadow: 0 1px 2px rgb(90 0 35 / 0.45);
 }
 @utility cta {
-  background: linear-gradient(to right, var(--color-primary), var(--color-iris));
-  border: 1px solid rgb(255 255 255 / 0.25);
-  box-shadow: 0 0 28px rgb(99 102 241 / 0.45), inset 0 1px 1px rgb(255 255 255 / 0.4);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  box-shadow: 0 8px 32px rgb(253 41 123 / 0.38), inset 0 1px 1px rgb(255 255 255 / 0.35);
 }
 
 /*

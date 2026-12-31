@@ -19,14 +19,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#06070B',
+  themeColor: '#0F0F12',
   interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
-      <body className="font-sans antialiased selection:bg-iris/30">{children}</body>
+      <body className="font-sans antialiased selection:bg-flame/40">{children}</body>
     </html>
   );
 }

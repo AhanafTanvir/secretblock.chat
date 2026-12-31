@@ -37,8 +37,8 @@ export function TagSelector({ selected, onChange }: TagSelectorProps) {
               type="button"
               aria-pressed={active}
               onClick={() => toggle(tag)}
-              className={`rounded-full px-4 py-2 text-label font-medium transition duration-150 ease-spring hover:scale-[1.02] active:scale-95 ${
-                active ? 'glass-pill-active text-frost' : 'glass-pill text-silver hover:text-frost md:text-frost/90'
+              className={`rounded-full px-4 py-2 text-label font-medium transition duration-200 ease-spring hover:scale-105 active:scale-95 ${
+                active ? 'glass-pill-active text-frost' : 'glass-pill text-silver hover:border-blush/40 hover:text-blush md:text-frost/90'
               }`}
             >
               {tag}

@@ -89,7 +89,7 @@ export function MessageList({ messages, sharedTags, neighborTyping, children }: 
         <button
           type="button"
           onClick={() => scrollToEnd('smooth')}
-          className="cta absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-10 inline-flex -translate-x-1/2 animate-enter items-center gap-1.5 rounded-full px-4 py-2 text-label font-medium text-white"
+          className="flame cta absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-10 inline-flex -translate-x-1/2 animate-pop items-center gap-1.5 rounded-full px-4 py-2 text-label font-semibold"
         >
           New message
           <ArrowDown className="size-3.5" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function MessageList({ messages, sharedTags, neighborTyping, children }: 
 
 function SystemNote({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-2 animate-enter self-center rounded-full border border-white/8 bg-white/4 px-3 py-2 text-center text-caption font-medium text-silver">
+    <p className="mb-2 animate-enter self-center rounded-full border border-flame/25 bg-flame/10 px-3 py-2 text-center text-caption font-medium text-blush">
       {children}
     </p>
   );

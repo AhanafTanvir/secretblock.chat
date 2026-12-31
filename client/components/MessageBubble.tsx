@@ -13,23 +13,23 @@ export function MessageBubble({ message, showTime }: MessageBubbleProps) {
   const mine = message.from === 'me';
   return (
     <div
-      className={`flex max-w-[82%] animate-enter flex-col gap-1 ${
-        mine ? 'items-end self-end' : 'items-start self-start'
+      className={`flex max-w-[82%] animate-pop flex-col gap-1 ${
+        mine ? 'origin-bottom-right items-end self-end' : 'origin-bottom-left items-start self-start'
       }`}
     >
       <p
         dir="auto"
-        className={`rounded-bubble px-4 py-3 text-body wrap-anywhere whitespace-pre-wrap ${
+        className={`rounded-2xl px-4 py-3 text-body wrap-anywhere whitespace-pre-wrap ${
           mine
-            ? 'rounded-br-lg border border-white/20 bg-linear-to-br from-primary to-iris text-white shadow-[0_8px_24px_rgb(99_102_241/0.3),inset_0_1px_0_rgb(255_255_255/0.28)]'
-            : 'glass-bubble rounded-bl-lg'
+            ? 'flame rounded-br-sm font-medium shadow-[0_6px_22px_rgb(253_41_123/0.28)]'
+            : 'rounded-bl-sm border border-white/5 bg-surface text-frost'
         } ${message.error ? 'opacity-55' : ''}`}
       >
         <span className="sr-only">{mine ? 'You: ' : 'Neighbor: '}</span>
         {message.text}
       </p>
       {message.error ? (
-        <span className="px-1 text-caption font-medium text-rose">{message.error}</span>
+        <span className="px-1 text-caption font-medium text-warn">{message.error}</span>
       ) : (
         showTime && (
           <time

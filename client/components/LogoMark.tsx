@@ -1,6 +1,6 @@
 export function LogoMark() {
   return (
-    <div className="flex size-16 items-center justify-center rounded-3xl border border-white/20 bg-linear-to-br from-primary/30 to-violet/20 shadow-[0_0_36px_rgb(99_102_241/0.36),inset_0_1px_1px_rgb(255_255_255/0.3)] md:size-20">
+    <div className="flex size-16 items-center justify-center rounded-3xl flame border border-white/20 shadow-[0_8px_40px_rgb(253_41_123/0.4),inset_0_1px_1px_rgb(255_255_255/0.4)] md:size-20">
       <svg
         viewBox="0 0 24 24"
         fill="none"

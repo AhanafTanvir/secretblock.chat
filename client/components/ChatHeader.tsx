@@ -78,7 +78,7 @@ export function ChatHeader({
       : 'Chat ended';
 
   return (
-    <header className="glass-bar flex items-center justify-between gap-2 rounded-full px-3 py-2">
+    <header className="glass-bar bg-bar/80 flex items-center justify-between gap-2 rounded-full px-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
         <NeighborOrb state={chatting ? 'live' : searching ? 'searching' : 'offline'} />
         <div className="flex min-w-0 flex-col">
@@ -88,7 +88,7 @@ export function ChatHeader({
             </h1>
             {chatting && sharedTags.length > 0 && (
               <span
-                className={`truncate rounded-full border border-iris/40 bg-iris/20 px-2 py-0.5 text-caption font-medium ${
+                className={`truncate rounded-full border border-flame/40 bg-flame/15 px-2 py-0.5 text-caption font-medium text-blush ${
                   armed ? 'max-sm:hidden' : ''
                 }`}
               >
@@ -148,10 +148,10 @@ function HeaderButton({ icon: Icon, label, title, armed, onClick }: HeaderButton
       onClick={onClick}
       title={title}
       aria-label={armed ? `Really? Press again to confirm: ${label}` : label}
-      className={`inline-flex h-9 items-center justify-center rounded-full border transition-colors duration-150 ease-spring ${
+      className={`inline-flex h-9 items-center justify-center rounded-full border transition duration-200 ease-spring hover:scale-105 active:scale-95 ${
         armed
-          ? 'border-rose/50 bg-rose/20 px-3 text-label font-medium text-frost'
-          : 'w-9 border-white/14 bg-white/[0.07] text-silver hover:bg-white/15 hover:text-frost'
+          ? 'flame border-white/20 px-3 text-label font-semibold shadow-[0_0_18px_rgb(253_41_123/0.45)]'
+          : 'w-9 border-white/10 bg-ink/60 text-silver hover:border-flame/50 hover:bg-flame/15 hover:text-blush'
       }`}
     >
       {armed ? 'Really?' : <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />}

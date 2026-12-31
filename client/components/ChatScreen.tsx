@@ -47,7 +47,7 @@ export function ChatScreen({ chat, tags }: ChatScreenProps) {
                 <button
                   type="button"
                   onClick={next}
-                  className="cta w-full rounded-full px-6 py-3 text-body font-semibold text-white transition-transform duration-150 ease-spring hover:scale-[1.02] active:scale-[0.98]"
+                  className="flame cta w-full rounded-full px-6 py-3 text-body font-semibold transition-transform duration-200 ease-spring hover:scale-[1.03] active:scale-[0.97]"
                 >
                   Find another neighbor
                 </button>
@@ -91,12 +91,13 @@ function SearchingView({ tags, connected }: { tags: Tag[]; connected: boolean })
   return (
     <div
       role="status"
-      className="flex h-full flex-col items-center justify-center gap-8 px-8 text-center"
+      className="flex h-full flex-col items-center justify-center gap-16 px-8 text-center"
     >
       <div className="relative flex size-24 items-center justify-center" aria-hidden="true">
-        <span className="absolute inset-3 animate-live rounded-full bg-iris/50" />
-        <span className="absolute inset-3 animate-live rounded-full bg-violet/40 [animation-delay:1s]" />
-        <span className="relative size-16 rounded-full border border-white/25 bg-linear-to-tr from-primary via-iris to-violet shadow-[0_0_40px_rgb(99_102_241/0.5),inset_0_1px_2px_rgb(255_255_255/0.45)]" />
+        <span className="absolute inset-4 animate-radar rounded-full border border-flame bg-flame/15 opacity-0" />
+        <span className="absolute inset-4 animate-radar rounded-full border border-ember bg-ember/10 opacity-0 [animation-delay:1s]" />
+        <span className="absolute inset-4 animate-radar rounded-full border border-coral bg-coral/10 opacity-0 [animation-delay:2s]" />
+        <span className="flame relative size-16 animate-heartbeat rounded-full border border-white/20 shadow-[0_0_44px_rgb(253_41_123/0.55),inset_0_1px_2px_rgb(255_255_255/0.4)]" />
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-display text-headline font-semibold">

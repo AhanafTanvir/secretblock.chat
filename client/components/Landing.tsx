@@ -28,7 +28,7 @@ export function Landing({
 
       <header className="relative z-10 flex w-full max-w-5xl items-center justify-center pt-2 md:justify-between md:pt-0">
         <div className="glass-pill hidden items-center gap-2 rounded-full px-4 py-2 md:inline-flex">
-          <span className="size-2 rounded-full bg-iris" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-flame" aria-hidden="true" />
           <span className="text-label font-medium">secretblock.chat</span>
         </div>
         {blockedUntil === null && <OnlinePill online={online} connected={connected} />}
@@ -52,14 +52,14 @@ export function Landing({
               <button
                 type="button"
                 onClick={onStart}
-                className="cta inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-body font-semibold text-white transition-transform duration-150 ease-spring hover:scale-[1.02] active:scale-[0.98] md:max-w-xs"
+                className="flame cta inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-body font-semibold transition-transform duration-200 ease-spring hover:scale-[1.03] active:scale-[0.97] md:max-w-xs"
               >
                 Start Chatting
                 <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </>
           ) : (
-            <p role="alert" className="glass-bubble rounded-bubble px-4 py-3 text-body text-pretty">
+            <p role="alert" className="rounded-2xl border border-white/5 bg-surface px-4 py-3 text-body text-pretty">
               Several neighbors reported this session, so chat is paused until{' '}
               {new Date(blockedUntil).toLocaleString([], {
                 weekday: 'long',

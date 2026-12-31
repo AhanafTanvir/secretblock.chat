@@ -31,7 +31,7 @@ export function ChatInput({ disabled, placeholder, onSend, onTyping }: ChatInput
   return (
     <form
       onSubmit={submit}
-      className={`glass-bar flex items-center gap-2 rounded-full py-1 pr-1 pl-4 transition-opacity duration-150 focus-within:border-white/25 ${
+      className={`glass-bar flex items-center gap-2 rounded-full bg-bar/90 py-1 pr-1 pl-4 transition duration-200 focus-within:border-flame/60 focus-within:shadow-[0_0_20px_rgb(253_41_123/0.2)] ${
         disabled ? 'opacity-60' : ''
       }`}
     >
@@ -61,7 +61,7 @@ export function ChatInput({ disabled, placeholder, onSend, onTyping }: ChatInput
         disabled={disabled || text.trim().length === 0}
         // Keeps focus in the input so the phone keyboard stays open
         onPointerDown={(event) => event.preventDefault()}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 bg-linear-to-tr from-primary to-iris text-white shadow-[0_0_16px_rgb(99_102_241/0.45),inset_0_1px_1px_rgb(255_255_255/0.35)] transition duration-150 ease-spring not-disabled:hover:scale-105 not-disabled:active:scale-95 disabled:opacity-60"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full flame border border-white/20 shadow-[0_0_16px_rgb(253_41_123/0.4),inset_0_1px_1px_rgb(255_255_255/0.35)] transition duration-200 ease-spring not-disabled:hover:scale-110 not-disabled:active:scale-95 disabled:opacity-60"
       >
         <ArrowUp className="size-4" strokeWidth={2.25} aria-hidden="true" />
       </button>
