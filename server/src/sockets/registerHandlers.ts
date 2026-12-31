@@ -8,6 +8,7 @@ import { ReportStore } from '../moderation/ReportStore';
 import { PresenceTracker } from '../presence/PresenceTracker';
 import {
   MAX_MESSAGE_LENGTH,
+  REACTIONS,
   TAGS,
   type ChatServer,
   type ChatSocket,
@@ -19,6 +20,7 @@ import { resolveClientIp } from '../utils/clientIp';
 
 /** Ceiling on all events from one socket, far above anything the UI produces. */
 const MAX_EVENTS_PER_SECOND = 25;
+const MESSAGE_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
 
 export interface ChatServices {
@@ -146,9 +148,11 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       const verdict = checkContent(text);
       if (!verdict.ok) return reply({ ok: false, error: verdict.reason });
 
+      // Both sides get the same id, so reactions can refer to the message.
+      const id = randomUUID();
       const at = Date.now();
-      io.to(partnerId).emit('chat:message', { roomId: room.id, id: randomUUID(), text, at });
-      return reply({ ok: true, at });
+      io.to(partnerId).emit('chat:message', { roomId: room.id, id, text, at });
+      return reply({ ok: true, id, at });
     });
 
     socket.on('chat:typing', (payload: unknown) => {
@@ -157,6 +161,23 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       const partnerId = matchmaking.getPartnerId(socket.id);
       if (!room || !partnerId || room.id !== roomId) return;
       io.to(partnerId).emit('chat:typing', { roomId: room.id, isTyping: isTyping === true });
+    });
+
+    // Relayed without being stored; the partner's client ignores unknown ids.
+    socket.on('message_reaction', (payload: unknown) => {
+      const { roomId, messageId, emoji } = asRecord(payload);
+      const room = matchmaking.getRoom(socket.id);
+      const partnerId = matchmaking.getPartnerId(socket.id);
+      if (!room || !partnerId || room.id !== roomId) return;
+      if (typeof messageId !== 'string' || !MESSAGE_ID_PATTERN.test(messageId)) return;
+
+      const reaction = REACTIONS.find((allowed) => allowed === emoji) ?? null;
+      if (reaction === null && emoji !== null) return;
+      io.to(partnerId).emit('message_reaction_updated', {
+        roomId: room.id,
+        messageId,
+        emoji: reaction,
+      });
     });
 
     socket.on('chat:report', (payload: unknown, ack: unknown) => {

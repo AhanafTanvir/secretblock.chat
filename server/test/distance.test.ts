@@ -13,8 +13,8 @@ test('haversine matches known distances', () => {
 
 test('distance is formatted approximately', () => {
   const cases: [number, string][] = [
-    [0, 'Very close'],
-    [99.9, 'Very close'],
+    [0, 'Less than 100m away'],
+    [99.9, 'Less than 100m away'],
     [100, '~100m away'],
     [340, '~350m away'],
     [974, '~950m away'],

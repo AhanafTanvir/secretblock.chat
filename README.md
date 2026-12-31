@@ -48,6 +48,12 @@ tags can be matched with a tagged user before that user's 3 seconds are up.
   figure can be off by up to about 80 m, plus the device's own error.
 - Browser location can be faked, so treat distance as a hint, not proof.
 
+## Reactions
+
+Each person can put one of 👍 ❤️ 😮 😂 😢 on any message: hover and click the smiley
+on desktop, long-press on a phone, or double-tap for ❤️. The server checks and
+relays reactions without storing them.
+
 ## Reports and blocks
 
 - 3 different reporters block a browser session for 24 hours.

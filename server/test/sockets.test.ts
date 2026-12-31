@@ -4,7 +4,13 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { io as connect, type Socket } from 'socket.io-client';
 import { createChatApp, type ChatApp } from '../src/createServer';
-import type { ClientToServerEvents, MessageAck, ServerToClientEvents, Tag } from '../src/types';
+import {
+  REACTIONS,
+  type ClientToServerEvents,
+  type MessageAck,
+  type ServerToClientEvents,
+  type Tag,
+} from '../src/types';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -186,10 +192,41 @@ test('searching without a valid location is refused', async () => {
   assert.deepEqual(app.services.matchmaking.stats, { waiting: 0, rooms: 0 });
 });
 
+test('reactions reach only the partner, for allowed emojis in the current room', async () => {
+  const [a, b, outsider] = [await join(), await join(), await join()];
+  const { roomId } = await pair(a, b);
+  const incoming = once(b, 'chat:message');
+  const ack = await send(a, roomId, 'hi');
+  assert.ok(ack.ok);
+  const messageId = ack.id;
+  assert.equal((await incoming).id, messageId);
+
+  const seen: unknown[] = [];
+  a.on('message_reaction_updated', (r) => seen.push(r));
+  const echoed: unknown[] = [];
+  for (const c of [b, outsider]) c.on('message_reaction_updated', (r) => echoed.push(r));
+
+  const raw = b as unknown as Socket;
+  for (const emoji of [...REACTIONS, null]) raw.emit('message_reaction', { roomId, messageId, emoji });
+  for (const bad of [
+    { roomId, messageId, emoji: '🔥' },
+    { roomId, messageId, emoji: '<b>' },
+    { roomId, messageId },
+    { roomId, messageId: 'x', emoji: '👍' },
+    { roomId: 'other', messageId, emoji: '👍' },
+  ]) {
+    raw.emit('message_reaction', bad);
+  }
+  outsider.emit('message_reaction', { roomId, messageId, emoji: '👍' });
+  await sleep(80);
+  assert.deepEqual(seen, [...REACTIONS, null].map((emoji) => ({ roomId, messageId, emoji })));
+  assert.deepEqual(echoed, []);
+});
+
 test('malformed payloads and foreign origins are rejected safely', async () => {
   const a = await join();
   const raw = a as unknown as Socket;
-  for (const event of ['chat:find', 'chat:message', 'chat:typing', 'chat:report']) {
+  for (const event of ['chat:find', 'chat:message', 'chat:typing', 'chat:report', 'message_reaction']) {
     raw.emit(event);
     raw.emit(event, null);
     raw.emit(event, { tags: 'x', roomId: {}, text: 5 }, 'not-a-function');

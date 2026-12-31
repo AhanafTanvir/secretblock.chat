@@ -4,6 +4,8 @@ import type { ChatStatus, Tag } from '@/lib/types';
 import { NeighborOrb } from './NeighborOrb';
 
 const CONFIRM_WINDOW_MS = 3000;
+/** Longer text than this needs the whole status line on a phone. */
+const LONG_DISTANCE = 15;
 
 type HeaderAction = 'report' | 'skip' | 'disconnect';
 
@@ -103,7 +105,9 @@ export function ChatHeader({
           <span className="truncate text-caption font-medium text-muted">
             {/* On narrow phones the distance matters more; the green dot shows online */}
             {chatting && (
-              <span className={armed ? 'max-sm:sr-only' : 'max-[379px]:sr-only'}>
+              <span className={armed || (distance && distance.length > LONG_DISTANCE)
+                    ? 'max-sm:sr-only'
+                    : 'max-[379px]:sr-only'}>
                 Online<span className="max-sm:hidden"> now</span> •{' '}
               </span>
             )}

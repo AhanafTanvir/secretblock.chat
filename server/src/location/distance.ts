@@ -36,7 +36,7 @@ export function haversineMeters(a: Coordinates, b: Coordinates): number {
 
 /** The only form in which distance ever leaves the server. */
 export function formatDistance(meters: number): string {
-  if (meters < 100) return 'Very close';
+  if (meters < 100) return 'Less than 100m away';
   const rounded = Math.round(meters / 50) * 50;
   if (rounded < 1000) return `~${rounded}m away`;
   return `~${(meters / 1000).toFixed(1)} km away`;

@@ -8,6 +8,7 @@ import type {
   Coordinates,
   EndReason,
   MessageError,
+  Reaction,
   ServerToClientEvents,
   Tag,
 } from '@/lib/types';
@@ -72,6 +73,8 @@ type Action =
   | { type: 'idle' }
   | { type: 'matched'; sharedTags: Tag[]; distance: string | null }
   | { type: 'message'; message: ChatMessage }
+  | { type: 'message-accepted'; id: string; sharedId: string }
+  | { type: 'reaction'; sharedId: string; from: 'me' | 'neighbor'; emoji: Reaction | null }
   | { type: 'message-failed'; id: string; error: string }
   | { type: 'typing'; isTyping: boolean }
   | { type: 'ended'; reason: EndReason };
@@ -103,6 +106,25 @@ function reducer(state: ChatState, action: Action): ChatState {
         ...state,
         messages: [...state.messages, action.message],
         neighborTyping: action.message.from === 'neighbor' ? false : state.neighborTyping,
+      };
+    case 'message-accepted':
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.id === action.id ? { ...message, sharedId: action.sharedId } : message,
+        ),
+      };
+    case 'reaction':
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.sharedId === action.sharedId
+            ? {
+                ...message,
+                reactions: { ...message.reactions, [action.from]: action.emoji ?? undefined },
+              }
+            : message,
+        ),
       };
     case 'message-failed':
       return {
@@ -217,7 +239,10 @@ export function useChat() {
     socket.on('chat:message', ({ roomId, id, text, at }) => {
       if (roomId !== roomIdRef.current) return;
       window.clearTimeout(typingExpiry);
-      dispatch({ type: 'message', message: { id, from: 'neighbor', text, at } });
+      dispatch({
+        type: 'message',
+        message: { id, sharedId: id, from: 'neighbor', text, at, reactions: {} },
+      });
     });
 
     socket.on('chat:typing', ({ roomId, isTyping }) => {
@@ -230,6 +255,11 @@ export function useChat() {
           TYPING_EXPIRY_MS,
         );
       }
+    });
+
+    socket.on('message_reaction_updated', ({ roomId, messageId, emoji }) => {
+      if (roomId !== roomIdRef.current) return;
+      dispatch({ type: 'reaction', sharedId: messageId, from: 'neighbor', emoji });
     });
 
     socket.on('chat:partner-left', ({ roomId }) => {
@@ -336,12 +366,17 @@ export function useChat() {
 
       const id = createId();
       setTyping(false);
-      dispatch({ type: 'message', message: { id, from: 'me', text, at: Date.now() } });
+      dispatch({
+        type: 'message',
+        message: { id, from: 'me', text, at: Date.now(), reactions: {} },
+      });
       socket.timeout(ACK_TIMEOUT_MS).emit('chat:message', { roomId, text }, (error, result) => {
         if (error) {
           dispatch({ type: 'message-failed', id, error: 'May not have been delivered.' });
         } else if (!result.ok) {
           dispatch({ type: 'message-failed', id, error: ERROR_TEXT[result.error] });
+        } else {
+          dispatch({ type: 'message-accepted', id, sharedId: result.id });
         }
       });
       return true;
@@ -349,5 +384,14 @@ export function useChat() {
     [setTyping],
   );
 
-  return { state, findNeighbor, leave, report, setTyping, sendMessage };
+  /** Sets, replaces or (null) removes your reaction to a message. */
+  const react = useCallback((sharedId: string, emoji: Reaction | null) => {
+    const roomId = roomIdRef.current;
+    const socket = socketRef.current;
+    if (!roomId || !socket?.connected) return;
+    dispatch({ type: 'reaction', sharedId, from: 'me', emoji });
+    socket.emit('message_reaction', { roomId, messageId: sharedId, emoji });
+  }, []);
+
+  return { state, findNeighbor, leave, report, setTyping, sendMessage, react };
 }

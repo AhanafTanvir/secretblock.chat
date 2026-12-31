@@ -20,7 +20,7 @@ interface ChatScreenProps {
 }
 
 export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
-  const { state, report, sendMessage, setTyping } = chat;
+  const { state, report, sendMessage, setTyping, react } = chat;
   const { status, endReason } = state;
   const chatting = status === 'chatting';
   useVisualViewport();
@@ -37,6 +37,8 @@ export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
             messages={state.messages}
             sharedTags={state.sharedTags}
             neighborTyping={state.neighborTyping}
+            canReact={chatting}
+            onReact={react}
           >
             {endReason && (
               <div
