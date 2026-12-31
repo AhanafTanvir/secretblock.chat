@@ -48,6 +48,13 @@ tags can be matched with a tagged user before that user's 3 seconds are up.
   figure can be off by up to about 80 m, plus the device's own error.
 - Browser location can be faked, so treat distance as a hint, not proof.
 
+## Avatars
+
+Optional pictures from `client/public/avatars`, sent as a key such as `boy_22`
+and shown to the matched neighbor. Nothing in the app names or labels them. To
+add one, put the image there and add its key to `AVATARS` in both `types.ts`
+files and to `client/lib/avatars.ts`.
+
 ## Reactions
 
 Each person can put one of 👍 ❤️ 😮 😂 😢 on any message: hover and click the smiley

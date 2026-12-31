@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { createId, getSessionId } from '@/lib/session';
 import type {
+  Avatar,
   ChatMessage,
   ChatStatus,
   ClientToServerEvents,
@@ -39,29 +40,27 @@ export interface ChatState {
   sharedTags: Tag[];
   /** Approximate distance text from the server, e.g. "~350m away". */
   distance: string | null;
+  neighborAvatar: Avatar;
   messages: ChatMessage[];
   neighborTyping: boolean;
   endReason: EndReason | null;
 }
 
+const emptyChat = {
+  sharedTags: [],
+  distance: null,
+  neighborAvatar: 'default',
+  messages: [],
+  neighborTyping: false,
+  endReason: null,
+} satisfies Partial<ChatState>;
+
 const initialState: ChatState = {
+  ...emptyChat,
   connected: false,
   blockedUntil: null,
   online: null,
   status: 'idle',
-  sharedTags: [],
-  distance: null,
-  messages: [],
-  neighborTyping: false,
-  endReason: null,
-};
-
-const emptyChat = {
-  sharedTags: [],
-  distance: null,
-  messages: [],
-  neighborTyping: false,
-  endReason: null,
 };
 
 type Action =
@@ -71,7 +70,7 @@ type Action =
   | { type: 'online'; count: number }
   | { type: 'searching' }
   | { type: 'idle' }
-  | { type: 'matched'; sharedTags: Tag[]; distance: string | null }
+  | { type: 'matched'; sharedTags: Tag[]; distance: string | null; avatar: Avatar }
   | { type: 'message'; message: ChatMessage }
   | { type: 'message-accepted'; id: string; sharedId: string }
   | { type: 'reaction'; sharedId: string; from: 'me' | 'neighbor'; emoji: Reaction | null }
@@ -100,6 +99,7 @@ function reducer(state: ChatState, action: Action): ChatState {
         status: 'chatting',
         sharedTags: action.sharedTags,
         distance: action.distance,
+        neighborAvatar: action.avatar,
       };
     case 'message':
       return {
@@ -153,6 +153,7 @@ export function useChat() {
   /** True between asking for a match and getting one. */
   const searchingRef = useRef(false);
   const tagsRef = useRef<Tag[]>([]);
+  const avatarRef = useRef<Avatar>('default');
   /** Held only while in a search or chat, to resume after a network drop. */
   const locationRef = useRef<Coordinates | null>(null);
   const typingRef = useRef<{ sentAt: number; idleTimer: number | undefined }>({
@@ -189,6 +190,7 @@ export function useChat() {
           tags: tagsRef.current,
           leaveRoomId: null,
           location: locationRef.current,
+          avatar: avatarRef.current,
         });
       }
     });
@@ -226,14 +228,14 @@ export function useChat() {
       dispatch({ type: 'idle' });
     });
 
-    socket.on('chat:matched', ({ roomId, sharedTags, distance }) => {
+    socket.on('chat:matched', ({ roomId, sharedTags, distance, avatar }) => {
       // Cancelled while the match was in flight; the server is already closing it.
       if (!searchingRef.current) return;
       searchingRef.current = false;
       roomIdRef.current = roomId;
       reportableRoomRef.current = roomId;
       viewedRoomRef.current = roomId;
-      dispatch({ type: 'matched', sharedTags, distance });
+      dispatch({ type: 'matched', sharedTags, distance, avatar });
     });
 
     socket.on('chat:message', ({ roomId, id, text, at }) => {
@@ -280,10 +282,13 @@ export function useChat() {
 
   /** Starts a search, leaving the current neighbor first if there is one. */
   const findNeighbor = useCallback(
-    (location: Coordinates, tags?: Tag[]) => {
+    (location: Coordinates, profile?: { tags: Tag[]; avatar: Avatar }) => {
       if (searchingRef.current) return;
       locationRef.current = location;
-      if (tags) tagsRef.current = tags;
+      if (profile) {
+        tagsRef.current = profile.tags;
+        avatarRef.current = profile.avatar;
+      }
       const leaveRoomId = roomIdRef.current;
       searchingRef.current = true;
       roomIdRef.current = null;
@@ -297,6 +302,7 @@ export function useChat() {
           tags: tagsRef.current,
           leaveRoomId,
           location,
+          avatar: avatarRef.current,
         });
       }
     },

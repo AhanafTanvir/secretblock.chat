@@ -81,7 +81,7 @@ const find = (
   tags: Tag[] = [],
   leaveRoomId: string | null = null,
   location = HOME,
-) => c.emit('chat:find', { tags, leaveRoomId, location });
+) => c.emit('chat:find', { tags, leaveRoomId, location, avatar: 'default' });
 const send = (c: Client, roomId: string, text: string) =>
   new Promise<MessageAck>((resolve) => c.emit('chat:message', { roomId, text }, resolve));
 
@@ -221,6 +221,24 @@ test('reactions reach only the partner, for allowed emojis in the current room',
   await sleep(80);
   assert.deepEqual(seen, [...REACTIONS, null].map((emoji) => ({ roomId, messageId, emoji })));
   assert.deepEqual(echoed, []);
+});
+
+test('each side receives the other avatar, and unknown ones become default', async () => {
+  const match = async (avatarA: unknown, avatarB: unknown) => {
+    const pairOf = [await join(), await join()] as const;
+    const matched = Promise.all(pairOf.map((c) => once(c, 'chat:matched')));
+    [avatarA, avatarB].forEach((avatar, i) =>
+      (pairOf[i] as unknown as Socket).emit('chat:find', {
+        tags: [],
+        leaveRoomId: null,
+        location: HOME,
+        avatar,
+      }),
+    );
+    return (await matched).map((m) => m.avatar);
+  };
+  assert.deepEqual(await match('boy_22', 'woman_40'), ['woman_40', 'boy_22']);
+  assert.deepEqual(await match('../../evil.png', undefined), ['default', 'default']);
 });
 
 test('malformed payloads and foreign origins are rejected safely', async () => {

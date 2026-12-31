@@ -7,9 +7,11 @@ import { RateLimiter } from '../moderation/RateLimiter';
 import { ReportStore } from '../moderation/ReportStore';
 import { PresenceTracker } from '../presence/PresenceTracker';
 import {
+  AVATARS,
   MAX_MESSAGE_LENGTH,
   REACTIONS,
   TAGS,
+  type Avatar,
   type ChatServer,
   type ChatSocket,
   type MessageAck,
@@ -47,11 +49,9 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
         a?.data.location && b?.data.location
           ? formatDistance(haversineMeters(a.data.location, b.data.location))
           : null;
-      io.to(room.users).emit('chat:matched', {
-        roomId: room.id,
-        sharedTags: room.sharedTags,
-        distance,
-      });
+      const shared = { roomId: room.id, sharedTags: room.sharedTags, distance };
+      a?.emit('chat:matched', { ...shared, avatar: b?.data.avatar ?? 'default' });
+      b?.emit('chat:matched', { ...shared, avatar: a?.data.avatar ?? 'default' });
     },
   });
 
@@ -82,6 +82,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
     );
     socket.data.lastPartner = null;
     socket.data.location = null;
+    socket.data.avatar = 'default';
 
     const until = reports.blockedUntil(socket.data);
     if (until === null) return next();
@@ -101,7 +102,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
     });
 
     socket.on('chat:find', (payload: unknown) => {
-      const { tags, leaveRoomId, location: rawLocation } = asRecord(payload);
+      const { tags, leaveRoomId, location: rawLocation, avatar } = asRecord(payload);
       const location = parseCoordinates(rawLocation);
       if (!location) {
         socket.emit('chat:location-required');
@@ -115,6 +116,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       }
 
       socket.data.location = location;
+      socket.data.avatar = parseAvatar(avatar);
       matchmaking.enqueue({
         id: socket.id,
         sessionId: socket.data.sessionId,
@@ -218,6 +220,11 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function parseTags(value: unknown): Tag[] {
   return Array.isArray(value) ? TAGS.filter((tag) => value.includes(tag)) : [];
+}
+
+/** Avatars are optional, so anything unknown simply means none was chosen. */
+function parseAvatar(value: unknown): Avatar {
+  return AVATARS.find((avatar) => avatar === value) ?? 'default';
 }
 
 function partnerRef(roomId: string, partner: ChatSocket): PartnerRef {

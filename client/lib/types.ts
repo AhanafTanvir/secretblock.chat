@@ -18,6 +18,11 @@ export interface Coordinates {
   lng: number;
 }
 
+/** Keys of the images in client/public/avatars. */
+export const AVATARS = ['default', 'boy_22', 'girl_22', 'man_40', 'woman_40'] as const;
+
+export type Avatar = (typeof AVATARS)[number];
+
 export const REACTIONS = ['👍', '❤️', '😮', '😂', '😢'] as const;
 
 export type Reaction = (typeof REACTIONS)[number];
@@ -44,6 +49,8 @@ export interface ServerToClientEvents {
     roomId: string;
     sharedTags: Tag[];
     distance: string | null;
+    /** The neighbor's chosen avatar. */
+    avatar: Avatar;
   }) => void;
   'chat:message': (payload: { roomId: string; id: string; text: string; at: number }) => void;
   'chat:typing': (payload: { roomId: string; isTyping: boolean }) => void;
@@ -61,6 +68,7 @@ export interface ClientToServerEvents {
     tags: Tag[];
     leaveRoomId: string | null;
     location: Coordinates;
+    avatar: Avatar;
   }) => void;
   'chat:leave': () => void;
   'chat:message': (

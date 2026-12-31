@@ -63,7 +63,7 @@ export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
         <ChatHeader
           status={status}
           connected={state.connected}
-          sharedTags={state.sharedTags}
+          avatar={state.neighborAvatar}
           distance={state.distance}
           canReport={chatting || endReason === 'partner-left'}
           onReport={report}

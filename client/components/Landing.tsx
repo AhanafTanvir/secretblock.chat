@@ -1,7 +1,8 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import type { LocationProblem } from '@/hooks/useLocation';
-import type { Tag } from '@/lib/types';
+import type { Avatar, Tag } from '@/lib/types';
 import { Aurora } from './Aurora';
+import { AvatarPicker } from './AvatarPicker';
 import { LocationGate } from './LocationGate';
 import { LogoMark } from './LogoMark';
 import { OnlinePill } from './OnlinePill';
@@ -13,6 +14,8 @@ interface LandingProps {
   blockedUntil: number | null;
   tags: Tag[];
   onTagsChange: (tags: Tag[]) => void;
+  avatar: Avatar;
+  onAvatarChange: (avatar: Avatar) => void;
   locating: boolean;
   locationProblem: LocationProblem | null;
   onDismissProblem: () => void;
@@ -25,6 +28,8 @@ export function Landing({
   blockedUntil,
   tags,
   onTagsChange,
+  avatar,
+  onAvatarChange,
   locating,
   locationProblem,
   onDismissProblem,
@@ -65,6 +70,7 @@ export function Landing({
 
               {blockedUntil === null ? (
                 <>
+                  <AvatarPicker selected={avatar} onChange={onAvatarChange} />
                   <TagSelector selected={tags} onChange={onTagsChange} />
                   <button
                     type="button"

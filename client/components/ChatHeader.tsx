@@ -1,6 +1,6 @@
 import { Flag, SkipForward, X, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatStatus, Tag } from '@/lib/types';
+import type { Avatar, ChatStatus } from '@/lib/types';
 import { NeighborOrb } from './NeighborOrb';
 
 const CONFIRM_WINDOW_MS = 3000;
@@ -12,7 +12,7 @@ type HeaderAction = 'report' | 'skip' | 'disconnect';
 interface ChatHeaderProps {
   status: ChatStatus;
   connected: boolean;
-  sharedTags: Tag[];
+  avatar: Avatar;
   distance: string | null;
   canReport: boolean;
   onReport: () => void;
@@ -23,7 +23,7 @@ interface ChatHeaderProps {
 export function ChatHeader({
   status,
   connected,
-  sharedTags,
+  avatar,
   distance,
   canReport,
   onReport,
@@ -84,24 +84,11 @@ export function ChatHeader({
   return (
     <header className="glass-bar flex items-center justify-between gap-2 rounded-full px-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <NeighborOrb state={chatting ? 'live' : searching ? 'searching' : 'offline'} />
+        <NeighborOrb state={chatting ? 'live' : searching ? 'searching' : 'offline'} avatar={avatar} />
         <div className="flex min-w-0 flex-col">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate font-display text-headline font-semibold">
-              {searching ? 'Finding…' : 'Neighbor'}
-            </h1>
-            {chatting && sharedTags.length > 0 && (
-              <span
-                className={`truncate rounded-full border border-flame/25 bg-flame/8 dark:border-flame/40 dark:bg-flame/15 px-2 py-0.5 text-caption font-medium text-accent ${
-                  armed ? 'max-sm:hidden' : ''
-                }`}
-              >
-                <span className="max-sm:hidden">Matched on: </span>
-                {sharedTags[0]}
-                {sharedTags.length > 1 && ` +${sharedTags.length - 1}`}
-              </span>
-            )}
-          </div>
+          <h1 className="truncate font-display text-headline font-semibold">
+            {searching ? 'Finding…' : 'Anonymous'}
+          </h1>
           <span className="truncate text-caption font-medium text-muted">
             {/* On narrow phones the distance matters more; the green dot shows online */}
             {chatting && (
