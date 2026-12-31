@@ -22,8 +22,8 @@ export function MessageBubble({ message, showTime }: MessageBubbleProps) {
         className={`rounded-2xl px-4 py-3 text-body wrap-anywhere whitespace-pre-wrap ${
           mine
             ? 'flame rounded-br-sm font-medium shadow-[0_6px_22px_rgb(253_41_123/0.28)]'
-            : 'rounded-bl-sm border border-white/5 bg-surface text-frost'
-        } ${message.error ? 'opacity-55' : ''}`}
+            : 'rounded-bl-sm border border-edge-soft bg-surface text-fg'
+        } ${message.error ? 'opacity-85 saturate-[0.3]' : ''}`}
       >
         <span className="sr-only">{mine ? 'You: ' : 'Neighbor: '}</span>
         {message.text}
@@ -34,7 +34,7 @@ export function MessageBubble({ message, showTime }: MessageBubbleProps) {
         showTime && (
           <time
             dateTime={new Date(message.at).toISOString()}
-            className="px-1 text-caption font-medium text-silver tabular-nums"
+            className="px-1 text-caption font-medium text-muted tabular-nums"
           >
             {formatTime(message.at)}
           </time>

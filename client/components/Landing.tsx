@@ -42,7 +42,7 @@ export function Landing({
               <h1 className="font-display text-display-mobile font-bold md:text-display">
                 SecretBlock
               </h1>
-              <p className="text-body text-silver md:text-base">Your neighbor is online. Say hi.</p>
+              <p className="text-body text-muted md:text-base">Your neighbor is online. Say hi.</p>
             </div>
           </div>
 
@@ -59,7 +59,7 @@ export function Landing({
               </button>
             </>
           ) : (
-            <p role="alert" className="rounded-2xl border border-white/5 bg-surface px-4 py-3 text-body text-pretty">
+            <p role="alert" className="rounded-2xl border border-edge-soft bg-surface px-4 py-3 text-body text-pretty">
               Several neighbors reported this session, so chat is paused until{' '}
               {new Date(blockedUntil).toLocaleString([], {
                 weekday: 'long',
@@ -72,7 +72,7 @@ export function Landing({
         </article>
       </main>
 
-      <footer className="relative z-10 flex items-center gap-2 text-silver">
+      <footer className="relative z-10 flex items-center gap-2 text-muted">
         <ShieldCheck className="size-3.5 md:size-4" strokeWidth={1.75} aria-hidden="true" />
         <span className="text-caption font-medium">
           <span className="md:hidden">Anonymous • No sign-up • Bashundhara R/A</span>

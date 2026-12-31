@@ -24,7 +24,7 @@ export function TagSelector({ selected, onChange }: TagSelectorProps) {
 
   return (
     <section aria-label="Optional match tags" className="flex w-full flex-col items-center gap-3">
-      <span className="text-caption font-medium text-silver">
+      <span className="text-caption font-medium text-muted">
         <span className="md:hidden">Optional • Pick your vibe or block</span>
         <span className="hidden md:inline">Optional • Match with students or blocks nearby</span>
       </span>
@@ -38,7 +38,7 @@ export function TagSelector({ selected, onChange }: TagSelectorProps) {
               aria-pressed={active}
               onClick={() => toggle(tag)}
               className={`rounded-full px-4 py-2 text-label font-medium transition duration-200 ease-spring hover:scale-105 active:scale-95 ${
-                active ? 'glass-pill-active text-frost' : 'glass-pill text-silver hover:border-blush/40 hover:text-blush md:text-frost/90'
+                active ? 'glass-pill-active text-accent dark:text-fg' : 'glass-pill text-muted hover:border-accent/40 hover:text-accent md:text-fg/90'
               }`}
             >
               {tag}

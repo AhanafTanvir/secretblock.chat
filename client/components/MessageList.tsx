@@ -101,7 +101,7 @@ export function MessageList({ messages, sharedTags, neighborTyping, children }: 
 
 function SystemNote({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-2 animate-enter self-center rounded-full border border-flame/25 bg-flame/10 px-3 py-2 text-center text-caption font-medium text-blush">
+    <p className="mb-2 animate-enter self-center rounded-full border border-flame/20 bg-flame/8 dark:border-flame/25 dark:bg-flame/10 px-3 py-2 text-center text-caption font-medium text-accent">
       {children}
     </p>
   );

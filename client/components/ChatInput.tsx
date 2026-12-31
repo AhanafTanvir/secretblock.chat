@@ -31,7 +31,7 @@ export function ChatInput({ disabled, placeholder, onSend, onTyping }: ChatInput
   return (
     <form
       onSubmit={submit}
-      className={`glass-bar flex items-center gap-2 rounded-full bg-bar/90 py-1 pr-1 pl-4 transition duration-200 focus-within:border-flame/60 focus-within:shadow-[0_0_20px_rgb(253_41_123/0.2)] ${
+      className={`glass-bar flex items-center gap-2 rounded-full py-1 pr-1 pl-4 transition duration-200 focus-within:border-flame/60 focus-within:shadow-[0_0_20px_rgb(253_41_123/0.2)] ${
         disabled ? 'opacity-60' : ''
       }`}
     >
@@ -53,7 +53,7 @@ export function ChatInput({ disabled, placeholder, onSend, onTyping }: ChatInput
         maxLength={MAX_MESSAGE_LENGTH}
         autoComplete="off"
         enterKeyHint="send"
-        className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-silver"
+        className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
       />
       <button
         type="submit"

@@ -103,7 +103,7 @@ function SearchingView({ tags, connected }: { tags: Tag[]; connected: boolean })
         <p className="font-display text-headline font-semibold">
           {connected ? 'Finding a neighbor' : 'Reconnecting'}
         </p>
-        <p className="max-w-72 text-body text-pretty text-silver">
+        <p className="max-w-72 text-body text-pretty text-muted">
           {tags.length > 0
             ? `Checking ${tags.join(', ')} first, then anyone who’s up.`
             : 'You’ll be matched with whoever’s up.'}
