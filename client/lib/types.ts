@@ -13,6 +13,11 @@ export const TAGS = [
 
 export type Tag = (typeof TAGS)[number];
 
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
 export const MAX_MESSAGE_LENGTH = 1000;
 
 export type MessageError =
@@ -29,7 +34,13 @@ export type ReportAck = { ok: boolean };
 export interface ServerToClientEvents {
   'online:count': (count: number) => void;
   'chat:waiting': () => void;
-  'chat:matched': (payload: { roomId: string; sharedTags: Tag[] }) => void;
+  /** A search was refused because it carried no usable location. */
+  'chat:location-required': () => void;
+  'chat:matched': (payload: {
+    roomId: string;
+    sharedTags: Tag[];
+    distance: string | null;
+  }) => void;
   'chat:message': (payload: { roomId: string; id: string; text: string; at: number }) => void;
   'chat:typing': (payload: { roomId: string; isTyping: boolean }) => void;
   'chat:partner-left': (payload: { roomId: string }) => void;
@@ -37,7 +48,11 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-  'chat:find': (payload: { tags: Tag[]; leaveRoomId: string | null }) => void;
+  'chat:find': (payload: {
+    tags: Tag[];
+    leaveRoomId: string | null;
+    location: Coordinates;
+  }) => void;
   'chat:leave': () => void;
   'chat:message': (
     payload: { roomId: string; text: string },

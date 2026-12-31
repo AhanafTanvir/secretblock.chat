@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   ChatStatus,
   ClientToServerEvents,
+  Coordinates,
   EndReason,
   MessageError,
   ServerToClientEvents,
@@ -35,6 +36,8 @@ export interface ChatState {
   online: number | null;
   status: ChatStatus;
   sharedTags: Tag[];
+  /** Approximate distance text from the server, e.g. "~350m away". */
+  distance: string | null;
   messages: ChatMessage[];
   neighborTyping: boolean;
   endReason: EndReason | null;
@@ -46,12 +49,19 @@ const initialState: ChatState = {
   online: null,
   status: 'idle',
   sharedTags: [],
+  distance: null,
   messages: [],
   neighborTyping: false,
   endReason: null,
 };
 
-const emptyChat = { sharedTags: [], messages: [], neighborTyping: false, endReason: null };
+const emptyChat = {
+  sharedTags: [],
+  distance: null,
+  messages: [],
+  neighborTyping: false,
+  endReason: null,
+};
 
 type Action =
   | { type: 'connected' }
@@ -60,7 +70,7 @@ type Action =
   | { type: 'online'; count: number }
   | { type: 'searching' }
   | { type: 'idle' }
-  | { type: 'matched'; sharedTags: Tag[] }
+  | { type: 'matched'; sharedTags: Tag[]; distance: string | null }
   | { type: 'message'; message: ChatMessage }
   | { type: 'message-failed'; id: string; error: string }
   | { type: 'typing'; isTyping: boolean }
@@ -81,7 +91,13 @@ function reducer(state: ChatState, action: Action): ChatState {
     case 'idle':
       return { ...state, ...emptyChat, status: 'idle' };
     case 'matched':
-      return { ...state, ...emptyChat, status: 'chatting', sharedTags: action.sharedTags };
+      return {
+        ...state,
+        ...emptyChat,
+        status: 'chatting',
+        sharedTags: action.sharedTags,
+        distance: action.distance,
+      };
     case 'message':
       return {
         ...state,
@@ -115,6 +131,8 @@ export function useChat() {
   /** True between asking for a match and getting one. */
   const searchingRef = useRef(false);
   const tagsRef = useRef<Tag[]>([]);
+  /** Held only while in a search or chat, to resume after a network drop. */
+  const locationRef = useRef<Coordinates | null>(null);
   const typingRef = useRef<{ sentAt: number; idleTimer: number | undefined }>({
     sentAt: 0,
     idleTimer: undefined,
@@ -144,8 +162,12 @@ export function useChat() {
     socket.on('connect', () => {
       dispatch({ type: 'connected' });
       // Resume a search interrupted by a network drop.
-      if (searchingRef.current) {
-        socket.emit('chat:find', { tags: tagsRef.current, leaveRoomId: null });
+      if (searchingRef.current && locationRef.current) {
+        socket.emit('chat:find', {
+          tags: tagsRef.current,
+          leaveRoomId: null,
+          location: locationRef.current,
+        });
       }
     });
 
@@ -177,14 +199,19 @@ export function useChat() {
       dispatch({ type: 'searching' });
     });
 
-    socket.on('chat:matched', ({ roomId, sharedTags }) => {
+    socket.on('chat:location-required', () => {
+      searchingRef.current = false;
+      dispatch({ type: 'idle' });
+    });
+
+    socket.on('chat:matched', ({ roomId, sharedTags, distance }) => {
       // Cancelled while the match was in flight; the server is already closing it.
       if (!searchingRef.current) return;
       searchingRef.current = false;
       roomIdRef.current = roomId;
       reportableRoomRef.current = roomId;
       viewedRoomRef.current = roomId;
-      dispatch({ type: 'matched', sharedTags });
+      dispatch({ type: 'matched', sharedTags, distance });
     });
 
     socket.on('chat:message', ({ roomId, id, text, at }) => {
@@ -223,8 +250,9 @@ export function useChat() {
 
   /** Starts a search, leaving the current neighbor first if there is one. */
   const findNeighbor = useCallback(
-    (tags?: Tag[]) => {
+    (location: Coordinates, tags?: Tag[]) => {
       if (searchingRef.current) return;
+      locationRef.current = location;
       if (tags) tagsRef.current = tags;
       const leaveRoomId = roomIdRef.current;
       searchingRef.current = true;
@@ -235,13 +263,18 @@ export function useChat() {
       dispatch({ type: 'searching' });
       // While offline, the connect handler sends this instead.
       if (socketRef.current?.connected) {
-        socketRef.current.emit('chat:find', { tags: tagsRef.current, leaveRoomId });
+        socketRef.current.emit('chat:find', {
+          tags: tagsRef.current,
+          leaveRoomId,
+          location,
+        });
       }
     },
     [resetTyping],
   );
 
   const leave = useCallback(() => {
+    locationRef.current = null;
     searchingRef.current = false;
     roomIdRef.current = null;
     reportableRoomRef.current = null;

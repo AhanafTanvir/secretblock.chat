@@ -15,15 +15,15 @@ const END_TEXT: Record<EndReason, string> = {
 interface ChatScreenProps {
   chat: ReturnType<typeof useChat>;
   tags: Tag[];
+  onNext: () => void;
+  onLeave: () => void;
 }
 
-export function ChatScreen({ chat, tags }: ChatScreenProps) {
-  const { state, findNeighbor, leave, report, sendMessage, setTyping } = chat;
+export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
+  const { state, report, sendMessage, setTyping } = chat;
   const { status, endReason } = state;
   const chatting = status === 'chatting';
   useVisualViewport();
-
-  const next = () => findNeighbor();
 
   return (
     <div className="chat-viewport overflow-hidden">
@@ -46,7 +46,7 @@ export function ChatScreen({ chat, tags }: ChatScreenProps) {
                 <p className="text-body text-pretty">{END_TEXT[endReason]}</p>
                 <button
                   type="button"
-                  onClick={next}
+                  onClick={onNext}
                   className="flame cta w-full rounded-full px-6 py-3 text-body font-semibold transition-transform duration-200 ease-spring hover:scale-[1.03] active:scale-[0.97]"
                 >
                   Find another neighbor
@@ -62,10 +62,11 @@ export function ChatScreen({ chat, tags }: ChatScreenProps) {
           status={status}
           connected={state.connected}
           sharedTags={state.sharedTags}
+          distance={state.distance}
           canReport={chatting || endReason === 'partner-left'}
           onReport={report}
-          onNext={next}
-          onLeave={leave}
+          onNext={onNext}
+          onLeave={onLeave}
         />
       </div>
 

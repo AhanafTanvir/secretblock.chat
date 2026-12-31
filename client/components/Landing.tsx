@@ -1,6 +1,8 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import type { LocationProblem } from '@/hooks/useLocation';
 import type { Tag } from '@/lib/types';
 import { Aurora } from './Aurora';
+import { LocationGate } from './LocationGate';
 import { LogoMark } from './LogoMark';
 import { OnlinePill } from './OnlinePill';
 import { TagSelector } from './TagSelector';
@@ -11,6 +13,9 @@ interface LandingProps {
   blockedUntil: number | null;
   tags: Tag[];
   onTagsChange: (tags: Tag[]) => void;
+  locating: boolean;
+  locationProblem: LocationProblem | null;
+  onDismissProblem: () => void;
   onStart: () => void;
 }
 
@@ -20,6 +25,9 @@ export function Landing({
   blockedUntil,
   tags,
   onTagsChange,
+  locating,
+  locationProblem,
+  onDismissProblem,
   onStart,
 }: LandingProps) {
   return (
@@ -36,38 +44,56 @@ export function Landing({
 
       <main className="relative z-10 my-auto w-full max-w-sm py-4 md:max-w-lg md:py-6">
         <article className="glass-card flex animate-enter flex-col items-center gap-6 rounded-card p-6 text-center md:p-8">
-          <div className="flex flex-col items-center gap-3 md:gap-4">
-            <LogoMark />
-            <div className="flex flex-col items-center gap-1 md:gap-2">
-              <h1 className="font-display text-display-mobile font-bold md:text-display">
-                SecretBlock
-              </h1>
-              <p className="text-body text-muted md:text-base">Your neighbor is online. Say hi.</p>
-            </div>
-          </div>
-
-          {blockedUntil === null ? (
-            <>
-              <TagSelector selected={tags} onChange={onTagsChange} />
-              <button
-                type="button"
-                onClick={onStart}
-                className="flame cta inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-body font-semibold transition-transform duration-200 ease-spring hover:scale-[1.03] active:scale-[0.97] md:max-w-xs"
-              >
-                Start Chatting
-                <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
-              </button>
-            </>
+          {locationProblem && blockedUntil === null ? (
+            <LocationGate
+              problem={locationProblem}
+              requesting={locating}
+              onRetry={onStart}
+              onBack={onDismissProblem}
+            />
           ) : (
-            <p role="alert" className="rounded-2xl border border-edge-soft bg-surface px-4 py-3 text-body text-pretty">
-              Several neighbors reported this session, so chat is paused until{' '}
-              {new Date(blockedUntil).toLocaleString([], {
-                weekday: 'long',
-                hour: 'numeric',
-                minute: '2-digit',
-              })}
-              .
-            </p>
+            <>
+              <div className="flex flex-col items-center gap-3 md:gap-4">
+                <LogoMark />
+                <div className="flex flex-col items-center gap-1 md:gap-2">
+                  <h1 className="font-display text-display-mobile font-bold md:text-display">
+                    SecretBlock
+                  </h1>
+                  <p className="text-body text-muted md:text-base">Your neighbor is online. Say hi.</p>
+                </div>
+              </div>
+
+              {blockedUntil === null ? (
+                <>
+                  <TagSelector selected={tags} onChange={onTagsChange} />
+                  <button
+                    type="button"
+                    onClick={onStart}
+                    className="flame cta inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-body font-semibold transition-transform duration-200 ease-spring hover:scale-[1.03] active:scale-[0.97] md:max-w-xs"
+                  >
+                    {locating ? 'Finding you…' : 'Start Chatting'}
+                    {!locating && (
+                      <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
+                    )}
+                  </button>
+                  <p className="-mt-3 text-caption font-medium text-pretty text-muted">
+                    {locating
+                      ? 'If your browser asks, allow location to continue.'
+                      : 'Uses your location to show a rough distance.'}
+                  </p>
+                </>
+              ) : (
+                <p role="alert" className="rounded-2xl border border-edge-soft bg-surface px-4 py-3 text-body text-pretty">
+                  Several neighbors reported this session, so chat is paused until{' '}
+                  {new Date(blockedUntil).toLocaleString([], {
+                    weekday: 'long',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                  .
+                </p>
+              )}
+            </>
           )}
         </article>
       </main>

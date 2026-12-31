@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AppConfig } from '../config';
+import { formatDistance, haversineMeters, parseCoordinates } from '../location/distance';
 import { MatchmakingManager } from '../matchmaking/MatchmakingManager';
 import { checkContent } from '../moderation/contentFilter';
 import { RateLimiter } from '../moderation/RateLimiter';
@@ -38,7 +39,17 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
         a.data.lastPartner = partnerRef(room.id, b);
         b.data.lastPartner = partnerRef(room.id, a);
       }
-      io.to(room.users).emit('chat:matched', { roomId: room.id, sharedTags: room.sharedTags });
+      // Measured once per match. Live updates would let someone fake their own
+      // movements to home in on a neighbor.
+      const distance =
+        a?.data.location && b?.data.location
+          ? formatDistance(haversineMeters(a.data.location, b.data.location))
+          : null;
+      io.to(room.users).emit('chat:matched', {
+        roomId: room.id,
+        sharedTags: room.sharedTags,
+        distance,
+      });
     },
   });
 
@@ -68,6 +79,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       config.trustProxyHops,
     );
     socket.data.lastPartner = null;
+    socket.data.location = null;
 
     const until = reports.blockedUntil(socket.data);
     if (until === null) return next();
@@ -87,7 +99,12 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
     });
 
     socket.on('chat:find', (payload: unknown) => {
-      const { tags, leaveRoomId } = asRecord(payload);
+      const { tags, leaveRoomId, location: rawLocation } = asRecord(payload);
+      const location = parseCoordinates(rawLocation);
+      if (!location) {
+        socket.emit('chat:location-required');
+        return;
+      }
       const room = matchmaking.getRoom(socket.id);
       if (room) {
         // A stale or duplicate request must not close a newer room.
@@ -95,6 +112,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
         leaveChat(socket.id);
       }
 
+      socket.data.location = location;
       matchmaking.enqueue({
         id: socket.id,
         sessionId: socket.data.sessionId,
@@ -103,7 +121,10 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       if (matchmaking.isWaiting(socket.id)) socket.emit('chat:waiting');
     });
 
-    socket.on('chat:leave', () => leaveChat(socket.id));
+    socket.on('chat:leave', () => {
+      leaveChat(socket.id);
+      socket.data.location = null;
+    });
 
     socket.on('chat:message', (payload: unknown, ack: unknown) => {
       const reply = (result: MessageAck): void => {
@@ -155,6 +176,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
 
     socket.on('disconnect', () => {
       leaveChat(socket.id);
+      socket.data.location = null;
       presence.remove(socket.data.sessionId);
     });
   });

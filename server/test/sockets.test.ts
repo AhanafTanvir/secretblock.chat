@@ -69,8 +69,13 @@ async function join(sessionId?: string): Promise<Client> {
   return client;
 }
 
-const find = (c: Client, tags: Tag[] = [], leaveRoomId: string | null = null) =>
-  c.emit('chat:find', { tags, leaveRoomId });
+const HOME = { lat: 23.8155, lng: 90.4255 };
+const find = (
+  c: Client,
+  tags: Tag[] = [],
+  leaveRoomId: string | null = null,
+  location = HOME,
+) => c.emit('chat:find', { tags, leaveRoomId, location });
 const send = (c: Client, roomId: string, text: string) =>
   new Promise<MessageAck>((resolve) => c.emit('chat:message', { roomId, text }, resolve));
 
@@ -152,6 +157,33 @@ test('three reporters block a session, even after it left the chat', async () =>
   }
   assert.ok((await blocked).until > Date.now());
   await assert.rejects(join('troll-session-id-1'), /BLOCKED/);
+});
+
+test('a match reveals approximate distance and never coordinates', async () => {
+  const [a, b] = [await join(), await join()];
+  const seen: unknown[] = [];
+  for (const c of [a, b]) c.onAny((...args) => seen.push(args));
+  const matched = Promise.all([once(a, 'chat:matched'), once(b, 'chat:matched')]);
+  find(a);
+  find(b, [], null, { lat: HOME.lat + 0.003, lng: HOME.lng }); // 334 m north
+  for (const { distance } of await matched) assert.equal(distance, '~350m away');
+  assert.doesNotMatch(JSON.stringify(seen), /23\.8|90\.4|"lat"|"lng"/);
+
+  const onServer = app.io.sockets.sockets.get(a.id!)!;
+  assert.ok(onServer.data.location);
+  a.disconnect();
+  await once(b, 'chat:partner-left');
+  assert.equal(onServer.data.location, null);
+});
+
+test('searching without a valid location is refused', async () => {
+  const a = await join();
+  for (const location of [undefined, null, { lat: 'x', lng: 1 }, { lat: 200, lng: 1 }]) {
+    const refused = once(a, 'chat:location-required');
+    (a as unknown as Socket).emit('chat:find', { tags: [], leaveRoomId: null, location });
+    await refused;
+  }
+  assert.deepEqual(app.services.matchmaking.stats, { waiting: 0, rooms: 0 });
 });
 
 test('malformed payloads and foreign origins are rejected safely', async () => {

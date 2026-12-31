@@ -36,6 +36,18 @@ person and are never matched together.
 A pair is allowed as soon as either person accepts anyone, so someone with no
 tags can be matched with a tagged user before that user's 3 seconds are up.
 
+## Location and distance
+
+- Everyone must share their location before entering the queue. Browsers only
+  allow this over **https or localhost**, so `http://192.168.x.x` cannot work.
+- The server snaps each position to a grid of about 55 m on arrival, keeps it in
+  memory only, and clears it when the user leaves or disconnects.
+- Neighbors only receive text such as `~350m away`, measured once per match.
+  Snapping and the single measurement stop someone with a faked location from
+  pinpointing a neighbor, so keep both if you change this. They also mean the
+  figure can be off by up to about 80 m, plus the device's own error.
+- Browser location can be faked, so treat distance as a hint, not proof.
+
 ## Reports and blocks
 
 - 3 different reporters block a browser session for 24 hours.

@@ -1,4 +1,5 @@
 import type { DefaultEventsMap, Server, Socket } from 'socket.io';
+import type { Coordinates } from './location/distance';
 
 /** Keep in sync with client/lib/types.ts */
 export const TAGS = [
@@ -31,7 +32,14 @@ export type ReportAck = { ok: boolean };
 export interface ServerToClientEvents {
   'online:count': (count: number) => void;
   'chat:waiting': () => void;
-  'chat:matched': (payload: { roomId: string; sharedTags: Tag[] }) => void;
+  /** A search was refused because it carried no usable location. */
+  'chat:location-required': () => void;
+  /** `distance` is approximate text; coordinates are never sent to anyone. */
+  'chat:matched': (payload: {
+    roomId: string;
+    sharedTags: Tag[];
+    distance: string | null;
+  }) => void;
   'chat:message': (payload: { roomId: string; id: string; text: string; at: number }) => void;
   'chat:typing': (payload: { roomId: string; isTyping: boolean }) => void;
   'chat:partner-left': (payload: { roomId: string }) => void;
@@ -43,7 +51,11 @@ export interface ClientToServerEvents {
    * Start searching. `leaveRoomId` names the room the client believes it is
    * leaving, so a duplicate click can never tear down a room it has not seen.
    */
-  'chat:find': (payload: { tags: Tag[]; leaveRoomId: string | null }) => void;
+  'chat:find': (payload: {
+    tags: Tag[];
+    leaveRoomId: string | null;
+    location: Coordinates;
+  }) => void;
   /** Stop searching and/or leave the current room. */
   'chat:leave': () => void;
   'chat:message': (
@@ -65,6 +77,8 @@ export interface SocketData {
   sessionId: string;
   ip: string;
   lastPartner: PartnerRef | null;
+  /** Coarse, in memory only, and cleared on leave and disconnect. Never log this. */
+  location: Coordinates | null;
 }
 
 export type ChatServer = Server<

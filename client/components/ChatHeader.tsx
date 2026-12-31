@@ -11,6 +11,7 @@ interface ChatHeaderProps {
   status: ChatStatus;
   connected: boolean;
   sharedTags: Tag[];
+  distance: string | null;
   canReport: boolean;
   onReport: () => void;
   onNext: () => void;
@@ -21,6 +22,7 @@ export function ChatHeader({
   status,
   connected,
   sharedTags,
+  distance,
   canReport,
   onReport,
   onNext,
@@ -74,7 +76,7 @@ export function ChatHeader({
       ? 'Looking around Bashundhara R/A'
       : 'Reconnecting…'
     : chatting
-      ? 'Online now • Bashundhara R/A'
+      ? (distance ?? 'Bashundhara R/A')
       : 'Chat ended';
 
   return (
@@ -98,7 +100,15 @@ export function ChatHeader({
               </span>
             )}
           </div>
-          <span className="truncate text-caption font-medium text-muted">{subtitle}</span>
+          <span className="truncate text-caption font-medium text-muted">
+            {/* On narrow phones the distance matters more; the green dot shows online */}
+            {chatting && (
+              <span className={armed ? 'max-sm:sr-only' : 'max-[379px]:sr-only'}>
+                Online<span className="max-sm:hidden"> now</span> •{' '}
+              </span>
+            )}
+            {subtitle}
+          </span>
         </div>
       </div>
 
