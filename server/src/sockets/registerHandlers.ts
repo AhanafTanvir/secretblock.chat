@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { AccountService } from '../accounts/types';
 import type { AppConfig } from '../config';
+import { FriendsHub } from '../friends/FriendsHub';
 import { formatDistance, haversineMeters, parseCoordinates } from '../location/distance';
 import { MatchmakingManager } from '../matchmaking/MatchmakingManager';
 import { checkContent } from '../moderation/contentFilter';
@@ -7,18 +9,18 @@ import { RateLimiter } from '../moderation/RateLimiter';
 import { ReportStore } from '../moderation/ReportStore';
 import { PresenceTracker } from '../presence/PresenceTracker';
 import {
-  AVATARS,
   MAX_MESSAGE_LENGTH,
   REACTIONS,
   TAGS,
-  type Avatar,
   type ChatServer,
   type ChatSocket,
   type MessageAck,
   type PartnerRef,
+  type ReportAck,
   type Tag,
 } from '../types';
 import { resolveClientIp } from '../utils/clientIp';
+import { asRecord, parseAvatar, replyTo } from '../utils/payload';
 
 /** Ceiling on all events from one socket, far above anything the UI produces. */
 const MAX_EVENTS_PER_SECOND = 25;
@@ -30,13 +32,23 @@ export interface ChatServices {
   dispose: () => void;
 }
 
-export function registerHandlers(io: ChatServer, config: AppConfig): ChatServices {
+export function registerHandlers(
+  io: ChatServer,
+  config: AppConfig,
+  accounts: AccountService | null,
+): ChatServices {
   const reports = new ReportStore(config);
   const presence = new PresenceTracker((count) => io.emit('online:count', count));
 
   const matchmaking = new MatchmakingManager({
     tagMatchTimeoutMs: config.tagMatchTimeoutMs,
-    canPair: (a, b) => reports.arePairable(a.sessionId, b.sessionId),
+    canPair: (a, b) => {
+      if (!reports.arePairable(a.sessionId, b.sessionId)) return false;
+      const [userA, userB] = [a.id, b.id].map((id) => io.sockets.sockets.get(id)?.data.userId);
+      if (!userA || !userB) return true;
+      // One person on two devices, or two accounts separated by a report.
+      return userA !== userB && reports.arePairable(userA, userB);
+    },
     onMatch: (room) => {
       const [a, b] = room.users.map((id) => io.sockets.sockets.get(id));
       if (a && b) {
@@ -46,10 +58,15 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       // Measured once per match. Live updates would let someone fake their own
       // movements to home in on a neighbor.
       const distance =
-        a?.data.location && b?.data.location
+        !room.friendshipId && a?.data.location && b?.data.location
           ? formatDistance(haversineMeters(a.data.location, b.data.location))
           : null;
-      const shared = { roomId: room.id, sharedTags: room.sharedTags, distance };
+      const shared = {
+        roomId: room.id,
+        sharedTags: room.sharedTags,
+        distance,
+        friendId: room.friendshipId,
+      };
       a?.emit('chat:matched', { ...shared, avatar: b?.data.avatar ?? 'default' });
       b?.emit('chat:matched', { ...shared, avatar: a?.data.avatar ?? 'default' });
     },
@@ -57,8 +74,12 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
 
   function leaveChat(userId: string): void {
     const closed = matchmaking.leave(userId);
-    if (closed) io.to(closed.partnerId).emit('chat:partner-left', { roomId: closed.roomId });
+    if (!closed) return;
+    friends.onRoomClosed(closed.roomId);
+    io.to(closed.partnerId).emit('chat:partner-left', { roomId: closed.roomId });
   }
+
+  const friends = new FriendsHub({ io, matchmaking, accounts, leaveChat });
 
   function disconnectBlocked(): void {
     for (const socket of io.sockets.sockets.values()) {
@@ -80,6 +101,8 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       socket.handshake.address,
       config.trustProxyHops,
     );
+    socket.data.userId = null;
+    socket.data.isGuest = true;
     socket.data.lastPartner = null;
     socket.data.location = null;
     socket.data.avatar = 'default';
@@ -101,6 +124,8 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       if (eventLimiter.tryConsume()) next();
     });
 
+    friends.register(socket);
+
     socket.on('chat:find', (payload: unknown) => {
       const { tags, leaveRoomId, location: rawLocation, avatar } = asRecord(payload);
       const location = parseCoordinates(rawLocation);
@@ -115,6 +140,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
         leaveChat(socket.id);
       }
 
+      friends.cancelInvite(socket.id);
       socket.data.location = location;
       socket.data.avatar = parseAvatar(avatar);
       matchmaking.enqueue({
@@ -131,9 +157,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
     });
 
     socket.on('chat:message', (payload: unknown, ack: unknown) => {
-      const reply = (result: MessageAck): void => {
-        if (typeof ack === 'function') ack(result);
-      };
+      const reply = replyTo<MessageAck>(ack);
       const { roomId, text: rawText } = asRecord(payload);
       const room = matchmaking.getRoom(socket.id);
       const partnerId = matchmaking.getPartnerId(socket.id);
@@ -190,16 +214,22 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
       if (accepted) {
         socket.data.lastPartner = null; // one report per chat
         const outcome = reports.report(socket.data, target);
+        const { userId } = socket.data;
+        if (userId && target.userId) {
+          reports.separate(userId, target.userId);
+          void friends.unfriend(userId, target.userId);
+        }
         logReport(socket, target, outcome);
         if (matchmaking.getRoom(socket.id)?.id === target.roomId) leaveChat(socket.id);
         if (outcome.sessionBlocked || outcome.ipBlocked) disconnectBlocked();
       }
-      if (typeof ack === 'function') ack({ ok: accepted });
+      replyTo<ReportAck>(ack)({ ok: accepted });
     });
 
     socket.on('disconnect', () => {
       leaveChat(socket.id);
       socket.data.location = null;
+      friends.onDisconnect(socket);
       presence.remove(socket.data.sessionId);
     });
   });
@@ -207,6 +237,7 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
   return {
     matchmaking,
     dispose: () => {
+      friends.dispose();
       matchmaking.dispose();
       presence.dispose();
       reports.dispose();
@@ -214,21 +245,13 @@ export function registerHandlers(io: ChatServer, config: AppConfig): ChatService
   };
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-}
-
 function parseTags(value: unknown): Tag[] {
   return Array.isArray(value) ? TAGS.filter((tag) => value.includes(tag)) : [];
 }
 
-/** Avatars are optional, so anything unknown simply means none was chosen. */
-function parseAvatar(value: unknown): Avatar {
-  return AVATARS.find((avatar) => avatar === value) ?? 'default';
-}
-
 function partnerRef(roomId: string, partner: ChatSocket): PartnerRef {
-  return { roomId, sessionId: partner.data.sessionId, ip: partner.data.ip };
+  const { sessionId, ip, userId } = partner.data;
+  return { roomId, sessionId, ip, userId };
 }
 
 /** Identifiers are hashed and message content is never logged. */

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import type { useChat } from '@/hooks/useChat';
+import type { SentStatus } from '@/hooks/useFriends';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
 import type { EndReason, Tag } from '@/lib/types';
 import { Aurora } from './Aurora';
@@ -17,9 +19,12 @@ interface ChatScreenProps {
   tags: Tag[];
   onNext: () => void;
   onLeave: () => void;
+  addFriend: { status: SentStatus | 'none'; onClick: () => void } | null;
+  /** Requests from others, shown under the header. */
+  banner: ReactNode;
 }
 
-export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
+export function ChatScreen({ chat, tags, onNext, onLeave, addFriend, banner }: ChatScreenProps) {
   const { state, report, sendMessage, setTyping, react } = chat;
   const { status, endReason } = state;
   const chatting = status === 'chatting';
@@ -65,11 +70,14 @@ export function ChatScreen({ chat, tags, onNext, onLeave }: ChatScreenProps) {
           connected={state.connected}
           avatar={state.neighborAvatar}
           distance={state.distance}
+          withFriend={state.withFriend}
+          addFriend={chatting && !state.withFriend ? addFriend : null}
           canReport={chatting || endReason === 'partner-left'}
           onReport={report}
           onNext={onNext}
           onLeave={onLeave}
         />
+        {banner && <div className="mx-auto mt-2 max-w-md">{banner}</div>}
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20 mx-auto w-full max-w-2xl px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">

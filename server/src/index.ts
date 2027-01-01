@@ -1,8 +1,10 @@
+import { createFirebaseAccounts } from './accounts/firebase';
 import { loadConfig } from './config';
 import { createChatApp } from './createServer';
 
 const config = loadConfig();
-const app = createChatApp(config);
+const accounts = createFirebaseAccounts(config);
+const app = createChatApp(config, accounts);
 
 app.httpServer.on('error', (error: NodeJS.ErrnoException) => {
   console.error(
@@ -14,6 +16,11 @@ app.httpServer.on('error', (error: NodeJS.ErrnoException) => {
 app.httpServer.listen(config.port, () => {
   console.log(`SecretBlock server listening on http://localhost:${config.port}`);
   console.log(`Allowed origins: ${config.clientOrigins.join(', ')}`);
+  console.log(
+    accounts
+      ? 'Sign-in and friends: on'
+      : 'Sign-in and friends: off, guests only (set FIREBASE_SERVICE_ACCOUNT to enable)',
+  );
 });
 
 let closing = false;

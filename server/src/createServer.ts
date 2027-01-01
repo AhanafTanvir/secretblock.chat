@@ -2,6 +2,7 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
+import type { AccountService } from './accounts/types';
 import type { AppConfig } from './config';
 import { registerHandlers, type ChatServices } from './sockets/registerHandlers';
 import type { ChatServer } from './types';
@@ -13,7 +14,8 @@ export interface ChatApp {
   close: () => Promise<void>;
 }
 
-export function createChatApp(config: AppConfig): ChatApp {
+/** Without `accounts`, sign-in is off and everyone is a guest. */
+export function createChatApp(config: AppConfig, accounts: AccountService | null = null): ChatApp {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: config.clientOrigins }));
@@ -33,7 +35,7 @@ export function createChatApp(config: AppConfig): ChatApp {
     serveClient: false,
   });
 
-  const services = registerHandlers(io, config);
+  const services = registerHandlers(io, config, accounts);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', ...services.matchmaking.stats });

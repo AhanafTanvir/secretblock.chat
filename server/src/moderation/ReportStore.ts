@@ -23,7 +23,7 @@ export class ReportStore {
   private readonly reports = new Map<string, Map<string, number>>();
   /** target key -> time the block ends */
   private readonly blocks = new Map<string, number>();
-  /** session pair -> time until which they may not be matched again */
+  /** session or account pair -> time until which they may not be matched again */
   private readonly separatedPairs = new Map<string, number>();
   private readonly sweepTimer: NodeJS.Timeout;
 
@@ -34,10 +34,7 @@ export class ReportStore {
 
   report(reporter: Identity, target: Identity): { sessionBlocked: boolean; ipBlocked: boolean } {
     const now = Date.now();
-    this.separatedPairs.set(
-      pairKey(reporter.sessionId, target.sessionId),
-      now + this.options.blockDurationMs,
-    );
+    this.separate(reporter.sessionId, target.sessionId, now);
 
     return {
       sessionBlocked: this.record(
@@ -62,8 +59,13 @@ export class ReportStore {
     return until > now ? until : null;
   }
 
-  arePairable(sessionA: string, sessionB: string): boolean {
-    return (this.separatedPairs.get(pairKey(sessionA, sessionB)) ?? 0) <= Date.now();
+  /** Keeps two sessions, or two accounts, from being matched for a while. */
+  separate(a: string, b: string, now: number = Date.now()): void {
+    this.separatedPairs.set(pairKey(a, b), now + this.options.blockDurationMs);
+  }
+
+  arePairable(a: string, b: string): boolean {
+    return (this.separatedPairs.get(pairKey(a, b)) ?? 0) <= Date.now();
   }
 
   dispose(): void {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { createId, getSessionId } from '@/lib/session';
 import type {
@@ -30,13 +30,17 @@ const ERROR_TEXT: Record<MessageError, string> = {
   PROFANITY: 'Not sent. Please keep it friendly.',
 };
 
-type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+export type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export interface ChatState {
   connected: boolean;
   blockedUntil: number | null;
   online: number | null;
   status: ChatStatus;
+  /** Room on screen, open or ended. */
+  roomId: string | null;
+  /** True in a private chat with a friend. */
+  withFriend: boolean;
   sharedTags: Tag[];
   /** Approximate distance text from the server, e.g. "~350m away". */
   distance: string | null;
@@ -47,6 +51,8 @@ export interface ChatState {
 }
 
 const emptyChat = {
+  roomId: null,
+  withFriend: false,
   sharedTags: [],
   distance: null,
   neighborAvatar: 'default',
@@ -70,7 +76,14 @@ type Action =
   | { type: 'online'; count: number }
   | { type: 'searching' }
   | { type: 'idle' }
-  | { type: 'matched'; sharedTags: Tag[]; distance: string | null; avatar: Avatar }
+  | {
+      type: 'matched';
+      roomId: string;
+      withFriend: boolean;
+      sharedTags: Tag[];
+      distance: string | null;
+      avatar: Avatar;
+    }
   | { type: 'message'; message: ChatMessage }
   | { type: 'message-accepted'; id: string; sharedId: string }
   | { type: 'reaction'; sharedId: string; from: 'me' | 'neighbor'; emoji: Reaction | null }
@@ -97,6 +110,8 @@ function reducer(state: ChatState, action: Action): ChatState {
         ...state,
         ...emptyChat,
         status: 'chatting',
+        roomId: action.roomId,
+        withFriend: action.withFriend,
         sharedTags: action.sharedTags,
         distance: action.distance,
         neighborAvatar: action.avatar,
@@ -140,8 +155,10 @@ function reducer(state: ChatState, action: Action): ChatState {
   }
 }
 
-export function useChat() {
+/** `getToken` supplies the sign-in token for each connection, or null for guests. */
+export function useChat(getToken: () => Promise<string | null>) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [socket, setSocket] = useState<ChatSocket | null>(null);
 
   const socketRef = useRef<ChatSocket | null>(null);
   /** Room currently open on the server; null whenever there is no partner. */
@@ -152,6 +169,8 @@ export function useChat() {
   const viewedRoomRef = useRef<string | null>(null);
   /** True between asking for a match and getting one. */
   const searchingRef = useRef(false);
+  /** Friend whose private chat may open at any moment. */
+  const expectedFriendRef = useRef<string | null>(null);
   const tagsRef = useRef<Tag[]>([]);
   const avatarRef = useRef<Avatar>('default');
   /** Held only while in a search or chat, to resume after a network drop. */
@@ -168,11 +187,15 @@ export function useChat() {
 
   useEffect(() => {
     const socket: ChatSocket = io(SERVER_URL, {
-      auth: { sessionId: getSessionId() },
+      // Asked for on every (re)connect, because tokens expire after an hour.
+      auth: (send) => {
+        void getToken().then((token) => send({ sessionId: getSessionId(), token }));
+      },
       transports: ['websocket', 'polling'],
       reconnectionDelayMax: 4000,
     });
     socketRef.current = socket;
+    setSocket(socket);
     let typingExpiry: number | undefined;
     let retryTimer: number | undefined;
 
@@ -201,6 +224,7 @@ export function useChat() {
     });
 
     socket.on('disconnect', (reason) => {
+      expectedFriendRef.current = null;
       dispatch({ type: 'disconnected' });
       if (roomIdRef.current) {
         roomIdRef.current = null;
@@ -228,14 +252,31 @@ export function useChat() {
       dispatch({ type: 'idle' });
     });
 
-    socket.on('chat:matched', ({ roomId, sharedTags, distance, avatar }) => {
-      // Cancelled while the match was in flight; the server is already closing it.
-      if (!searchingRef.current) return;
+    socket.on('chat:matched', ({ roomId, sharedTags, distance, avatar, friendId }) => {
+      if (friendId !== null) {
+        // The invite was withdrawn while the friend was accepting it.
+        if (friendId !== expectedFriendRef.current) {
+          socket.emit('chat:leave');
+          return;
+        }
+        expectedFriendRef.current = null;
+        resetTyping();
+      } else if (!searchingRef.current) {
+        // Cancelled while the match was in flight; the server is already closing it.
+        return;
+      }
       searchingRef.current = false;
       roomIdRef.current = roomId;
       reportableRoomRef.current = roomId;
       viewedRoomRef.current = roomId;
-      dispatch({ type: 'matched', sharedTags, distance, avatar });
+      dispatch({
+        type: 'matched',
+        roomId,
+        withFriend: friendId !== null,
+        sharedTags,
+        distance,
+        avatar,
+      });
     });
 
     socket.on('chat:message', ({ roomId, id, text, at }) => {
@@ -278,12 +319,18 @@ export function useChat() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [resetTyping]);
+  }, [getToken, resetTyping]);
+
+  /** Lets a private chat with this friend open; null withdraws that. */
+  const expectFriend = useCallback((friendId: string | null) => {
+    expectedFriendRef.current = friendId;
+  }, []);
 
   /** Starts a search, leaving the current neighbor first if there is one. */
   const findNeighbor = useCallback(
     (location: Coordinates, profile?: { tags: Tag[]; avatar: Avatar }) => {
       if (searchingRef.current) return;
+      expectedFriendRef.current = null;
       locationRef.current = location;
       if (profile) {
         tagsRef.current = profile.tags;
@@ -399,5 +446,15 @@ export function useChat() {
     socket.emit('message_reaction', { roomId, messageId: sharedId, emoji });
   }, []);
 
-  return { state, findNeighbor, leave, report, setTyping, sendMessage, react };
+  return {
+    state,
+    socket,
+    findNeighbor,
+    expectFriend,
+    leave,
+    report,
+    setTyping,
+    sendMessage,
+    react,
+  };
 }

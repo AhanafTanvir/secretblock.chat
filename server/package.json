@@ -11,12 +11,13 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "tsx --test test/matchmaking.test.ts test/distance.test.ts test/moderation.test.ts test/sockets.test.ts"
+    "test": "tsx --test test/matchmaking.test.ts test/distance.test.ts test/moderation.test.ts test/sockets.test.ts test/friends.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",
+    "firebase-admin": "^14.7.0",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {

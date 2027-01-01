@@ -13,6 +13,8 @@ export interface Room {
   id: string;
   users: [string, string];
   sharedTags: Tag[];
+  /** Set for a private chat between friends. */
+  friendshipId: string | null;
 }
 
 interface Waiter extends MatchUser {
@@ -62,6 +64,17 @@ export class MatchmakingManager {
   }
 
   /**
+   * Opens a room for two friends, bypassing the queue and its vetoes.
+   * Returns null when either of them is still in another room.
+   */
+  openPrivateRoom(userA: string, userB: string, friendshipId: string): Room | null {
+    if (userA === userB || this.roomIdByUser.has(userA) || this.roomIdByUser.has(userB)) {
+      return null;
+    }
+    return this.openRoom(userA, userB, [], friendshipId);
+  }
+
+  /**
    * Removes a user from the queue and from their room.
    * Returns the closed room and the abandoned partner, if there was one.
    */
@@ -107,14 +120,14 @@ export class MatchmakingManager {
     for (const candidate of this.waitingQueue.values()) {
       if (!this.isEligible(user, candidate)) continue;
       if (sharedTags(user, candidate).length > 0) {
-        this.createRoom(user, candidate);
+        this.openRoom(user.id, candidate.id, sharedTags(user, candidate), null);
         return true;
       }
       if (!fallback && (user.flexible || candidate.flexible)) fallback = candidate;
     }
 
     if (!fallback) return false;
-    this.createRoom(user, fallback);
+    this.openRoom(user.id, fallback.id, [], null);
     return true;
   }
 
@@ -123,15 +136,16 @@ export class MatchmakingManager {
     return this.options.canPair?.(a, b) ?? true;
   }
 
-  private createRoom(a: Waiter, b: Waiter): void {
-    this.dequeue(a.id);
-    this.dequeue(b.id);
+  private openRoom(a: string, b: string, tags: Tag[], friendshipId: string | null): Room {
+    this.dequeue(a);
+    this.dequeue(b);
 
-    const room: Room = { id: randomUUID(), users: [a.id, b.id], sharedTags: sharedTags(a, b) };
+    const room: Room = { id: randomUUID(), users: [a, b], sharedTags: tags, friendshipId };
     this.activeRooms.set(room.id, room);
-    this.roomIdByUser.set(a.id, room.id);
-    this.roomIdByUser.set(b.id, room.id);
+    this.roomIdByUser.set(a, room.id);
+    this.roomIdByUser.set(b, room.id);
     this.options.onMatch(room);
+    return room;
   }
 
   private dequeue(userId: string): void {

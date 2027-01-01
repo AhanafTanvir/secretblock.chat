@@ -9,6 +9,8 @@ export interface AppConfig {
   ipReportThreshold: number;
   blockDurationMs: number;
   trustProxyHops: number;
+  /** Firebase service account key, raw JSON or base64. Empty: guests only. */
+  firebaseServiceAccount: string;
 }
 
 function intFromEnv(name: string, fallback: number, min: number): number {
@@ -35,5 +37,6 @@ export function loadConfig(): AppConfig {
     ipReportThreshold: intFromEnv('IP_REPORT_THRESHOLD', 10, 0),
     blockDurationMs: intFromEnv('BLOCK_DURATION_HOURS', 24, 1) * 60 * 60 * 1000,
     trustProxyHops: intFromEnv('TRUST_PROXY_HOPS', 0, 0),
+    firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT?.trim() ?? '',
   };
 }

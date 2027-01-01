@@ -30,6 +30,7 @@ beforeEach(async () => {
     ipReportThreshold: 10,
     blockDurationMs: 60_000,
     trustProxyHops: 0,
+    firebaseServiceAccount: '',
   });
   await new Promise<void>((resolve) => app.httpServer.listen(0, resolve));
   url = `http://localhost:${(app.httpServer.address() as AddressInfo).port}`;
